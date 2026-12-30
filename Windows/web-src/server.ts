@@ -1029,9 +1029,9 @@ app.post('/api/overlay/action', (req, res) => {
   res.json({ ok: true, state: overlayState });
 });
 
-const PC_VERSION = '0.5.500';
-const ANDROID_VERSION = '0.4.500';
-const WEB_VERSION = '0.2.150';
+const PC_VERSION = '1.0.000';
+const ANDROID_VERSION = '1.0.000';
+const WEB_VERSION = '1.0.000';
 const PAIR_BRIDGE_PORT = Number(process.env.AETHER_PAIR_PORT || 47821);
 const PAIR_CONFIG_PATH = path.join(os.homedir(), '.aether-pair.json');
 
@@ -1685,12 +1685,40 @@ function streamExePartsToResponse(
   pipeNext();
 }
 
+const fileSha256Cache = new Map<string, { sig: string; sha256: string }>();
+function getFileSha256Cached(filePath: string): string | undefined {
+  try {
+    const st = fs.statSync(filePath);
+    const sig = `${st.size}:${st.mtimeMs}`;
+    const cached = fileSha256Cache.get(filePath);
+    if (cached && cached.sig === sig) return cached.sha256;
+    const h = crypto.createHash('sha256');
+    const fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.allocUnsafe(64 * 1024);
+    try {
+      let n = 0;
+      while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) {
+        h.update(buf.subarray(0, n));
+      }
+    } finally {
+      fs.closeSync(fd);
+    }
+    const sha256 = h.digest('hex');
+    fileSha256Cache.set(filePath, { sig, sha256 });
+    return sha256;
+  } catch {
+    return undefined;
+  }
+}
+
 function resolveWindowsExePath(kind: 'installer' | 'portable'): string {
   const names =
     kind === 'portable'
       ? [`Aether-${PC_VERSION}-portable.exe`, `Aether-${PC_VERSION}-Installer.exe`]
       : [`Aether-${PC_VERSION}-Installer.exe`, `Aether-${PC_VERSION}-portable.exe`];
   const dirs = [
+    path.resolve(resolvedDirname, 'desktop-native', 'release'),
+    path.resolve(resolvedDirname, 'Aether', 'releases'),
     path.resolve(resolvedDirname, 'desktop', 'release'),
     path.resolve(resolvedDirname, 'web', 'releases'),
   ];
@@ -1712,9 +1740,9 @@ app.get('/api/desktop/exe-info', (_req, res) => {
   try {
     const installerPath = resolveWindowsExePath('installer');
     const portablePath = resolveWindowsExePath('portable');
-    const partsManifest = loadExePartsManifest();
     const hasInstallerDirect = fs.existsSync(installerPath);
     const hasPortableDirect = fs.existsSync(portablePath);
+    const partsManifest = !hasInstallerDirect || !hasPortableDirect ? loadExePartsManifest() : null;
     const hasInstaller = hasInstallerDirect || Boolean(partsManifest);
     const hasPortable = hasPortableDirect || Boolean(partsManifest);
     const androidApkPath = resolveAndroidApkPath();
@@ -1725,6 +1753,12 @@ app.get('/api/desktop/exe-info', (_req, res) => {
     const portableSize = hasPortableDirect
       ? fs.statSync(portablePath).size
       : partsManifest?.sizeBytes;
+    const installerSha256 = hasInstallerDirect
+      ? getFileSha256Cached(installerPath)
+      : partsManifest?.sha256;
+    const portableSha256 = hasPortableDirect
+      ? getFileSha256Cached(portablePath)
+      : partsManifest?.sha256;
     const androidStat = hasAndroid ? fs.statSync(androidApkPath) : null;
 
     res.json({
@@ -1737,9 +1771,11 @@ app.get('/api/desktop/exe-info', (_req, res) => {
       installerAvailable: hasInstaller,
       installerFileName: `Aether-${PC_VERSION}-Installer.exe`,
       installerSizeBytes: installerSize,
+      installerSha256,
       portableAvailable: hasPortable,
       portableFileName: `Aether-${PC_VERSION}-portable.exe`,
       portableSizeBytes: portableSize,
+      portableSha256,
       androidAvailable: hasAndroid,
       androidFileName: hasAndroid ? path.basename(androidApkPath) : `Aether-${ANDROID_VERSION}.apk`,
       androidSizeBytes: androidStat?.size,
@@ -1906,6 +1942,273 @@ app.use(
       if (filePath.toLowerCase().endsWith('.apk')) {
         res.setHeader('Content-Type', 'application/vnd.android.package-archive');
       }
+      res.setHeader('Cache-Control', 'no-store');
+    },
+  })
+);
+
+// Serve Aether Notes website, compiled web app, and releases on the live server
+const aetherNotesStaticDir = path.resolve(resolvedDirname, 'Aether Notes');
+const aetherNotesExePartsDir = path.resolve(
+  resolvedDirname,
+  'notes-app',
+  'desktop',
+  'release',
+  'exe-parts'
+);
+const aetherNotesApkPath = path.resolve(
+  aetherNotesStaticDir,
+  'releases',
+  'Aether-Notes-0.2.000.apk'
+);
+
+interface NotesExePartsManifest {
+  fileName: string;
+  sizeBytes: number;
+  partSize: number;
+  parts: string[];
+  sha256?: string;
+}
+
+function loadNotesExePartsManifest(): NotesExePartsManifest | null {
+  try {
+    const manifestPath = path.join(aetherNotesExePartsDir, 'manifest.json');
+    if (!fs.existsSync(manifestPath)) return null;
+    const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Partial<NotesExePartsManifest> & {
+      totalBytes?: number;
+    };
+    const sizeBytes = raw.sizeBytes ?? raw.totalBytes;
+    if (!Array.isArray(raw.parts) || raw.parts.length === 0 || !sizeBytes) return null;
+    return {
+      fileName: raw.fileName || 'Aether-Notes-0.2.000-Installer.exe',
+      sizeBytes,
+      partSize: raw.partSize || 20 * 1024 * 1024,
+      parts: raw.parts,
+      sha256: raw.sha256,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function readRangeFromDirParts(
+  dir: string,
+  manifest: NotesExePartsManifest,
+  offset: number,
+  length: number
+): Buffer {
+  const end = Math.min(offset + length, manifest.sizeBytes);
+  const out = Buffer.allocUnsafe(Math.max(0, end - offset));
+  let written = 0;
+  let cursor = offset;
+
+  while (cursor < end) {
+    const partIndex = Math.floor(cursor / manifest.partSize);
+    const partOffset = cursor - partIndex * manifest.partSize;
+    const partName = manifest.parts[partIndex];
+    if (!partName) break;
+    const partPath = path.join(dir, path.basename(partName));
+    if (!fs.existsSync(partPath)) break;
+    const partStat = fs.statSync(partPath);
+    const toRead = Math.min(end - cursor, partStat.size - partOffset);
+    if (toRead <= 0) break;
+    const fd = fs.openSync(partPath, 'r');
+    try {
+      const n = fs.readSync(fd, out, written, toRead, partOffset);
+      if (n <= 0) break;
+      written += n;
+      cursor += n;
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+
+  return written === out.length ? out : out.subarray(0, written);
+}
+
+function resolveNotesExePath(kind: 'installer' | 'portable'): string {
+  const fileName =
+    kind === 'portable'
+      ? 'Aether-Notes-0.2.000-portable.exe'
+      : 'Aether-Notes-0.2.000-Installer.exe';
+  const candidates = [
+    path.resolve(resolvedDirname, 'notes-app', 'windows-native', 'release', fileName),
+    path.join(aetherNotesStaticDir, 'releases', fileName),
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return candidates[1];
+}
+
+app.get('/api/notes/exe-info', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  const directInstaller = resolveNotesExePath('installer');
+  const directPortable = resolveNotesExePath('portable');
+  const hasInstallerDirect = fs.existsSync(directInstaller);
+  const hasPortableDirect = fs.existsSync(directPortable);
+  const manifest = !hasInstallerDirect || !hasPortableDirect ? loadNotesExePartsManifest() : null;
+  const hasApk = fs.existsSync(aetherNotesApkPath);
+  const apkSize = hasApk ? fs.statSync(aetherNotesApkPath).size : undefined;
+  const installerSize = hasInstallerDirect ? fs.statSync(directInstaller).size : manifest?.sizeBytes;
+  const portableSize = hasPortableDirect ? fs.statSync(directPortable).size : manifest?.sizeBytes;
+  const installerSha256 = hasInstallerDirect
+    ? getFileSha256Cached(directInstaller)
+    : manifest?.sha256;
+  const portableSha256 = hasPortableDirect
+    ? getFileSha256Cached(directPortable)
+    : manifest?.sha256;
+
+  res.json({
+    available: Boolean(installerSize || portableSize || apkSize),
+    version: '0.2.000',
+    installerAvailable: Boolean(installerSize),
+    installerFileName: 'Aether-Notes-0.2.000-Installer.exe',
+    installerSizeBytes: installerSize,
+    installerSha256,
+    portableAvailable: Boolean(portableSize),
+    portableFileName: 'Aether-Notes-0.2.000-portable.exe',
+    portableSizeBytes: portableSize,
+    portableSha256,
+    androidAvailable: hasApk,
+    androidFileName: 'Aether-Notes-0.2.000.apk',
+    androidSizeBytes: apkSize,
+  });
+});
+
+app.get('/api/notes/chunk', (req, res) => {
+  const kind = String(req.query.type || 'installer').toLowerCase();
+  const isAndroid = kind === 'android';
+  const directPath = isAndroid
+    ? aetherNotesApkPath
+    : resolveNotesExePath(kind === 'portable' ? 'portable' : 'installer');
+  const directExists = fs.existsSync(directPath);
+  const manifest = !isAndroid && !directExists ? loadNotesExePartsManifest() : null;
+
+  if (!directExists && !manifest) {
+    res.status(404).json({ error: 'Aether Notes binary not found on server.' });
+    return;
+  }
+
+  const totalSize = directExists ? fs.statSync(directPath).size : manifest!.sizeBytes;
+  const rawOffset = Number(req.query.offset ?? 0);
+  const rawLength = Number(req.query.length ?? 2 * 1024 * 1024);
+  const offset = Number.isFinite(rawOffset) && rawOffset >= 0 ? Math.floor(rawOffset) : 0;
+  const length =
+    Number.isFinite(rawLength) && rawLength > 0
+      ? Math.min(Math.floor(rawLength), 4 * 1024 * 1024)
+      : 2 * 1024 * 1024;
+
+  if (offset >= totalSize) {
+    res.status(416).json({ error: 'Offset exceeds file size', totalSize });
+    return;
+  }
+
+  let payload: Buffer;
+  if (directExists) {
+    const toRead = Math.min(length, totalSize - offset);
+    const buf = Buffer.allocUnsafe(toRead);
+    const fd = fs.openSync(directPath, 'r');
+    let bytesRead = 0;
+    try {
+      while (bytesRead < toRead) {
+        const n = fs.readSync(fd, buf, bytesRead, toRead - bytesRead, offset + bytesRead);
+        if (n <= 0) break;
+        bytesRead += n;
+      }
+    } finally {
+      fs.closeSync(fd);
+    }
+    payload = bytesRead === buf.length ? buf : buf.subarray(0, bytesRead);
+  } else {
+    payload = readRangeFromDirParts(aetherNotesExePartsDir, manifest!, offset, length);
+  }
+
+  res.setHeader('Content-Type', 'application/octet-stream');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Total-Size', String(totalSize));
+  res.setHeader('X-Chunk-Offset', String(offset));
+  res.setHeader('X-Chunk-Length', String(payload.length));
+  res.status(200).send(payload);
+});
+
+app.use('/aether-notes', (req, res, next) => {
+  if (req.originalUrl === '/aether-notes') {
+    res.redirect(301, '/aether-notes/');
+    return;
+  }
+  next();
+});
+
+app.get('/aether-notes/releases/:fileName', (req, res, next) => {
+  const fileName = path.basename(String(req.params.fileName || ''));
+  if (!/^Aether-Notes-[\w.-]+-(Installer|portable)\.exe$/i.test(fileName)) {
+    next();
+    return;
+  }
+  const directPath = path.join(aetherNotesStaticDir, 'releases', fileName);
+  if (fs.existsSync(directPath)) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.download(directPath, fileName);
+    return;
+  }
+  const manifest = loadNotesExePartsManifest();
+  if (manifest) {
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Length', String(manifest.sizeBytes));
+    const sendNext = (idx: number) => {
+      if (idx >= manifest.parts.length || res.destroyed) {
+        res.end();
+        return;
+      }
+      const partPath = path.join(aetherNotesExePartsDir, path.basename(manifest.parts[idx]));
+      if (!fs.existsSync(partPath)) {
+        res.end();
+        return;
+      }
+      const rs = fs.createReadStream(partPath);
+      rs.on('error', () => res.end());
+      rs.on('end', () => sendNext(idx + 1));
+      rs.pipe(res, { end: false });
+    };
+    sendNext(0);
+    return;
+  }
+  next();
+});
+
+app.use(
+  '/aether-notes',
+  express.static(aetherNotesStaticDir, {
+    index: 'index.html',
+    setHeaders: (res, filePath) => {
+      if (filePath.toLowerCase().endsWith('.apk')) {
+        res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+      }
+      res.setHeader('Cache-Control', 'no-store');
+    },
+  })
+);
+
+app.get('/Aether%20Notes/*', (_req, res) => {
+  res.redirect(302, '/aether-notes/');
+});
+
+app.use('/Aether', (req, res, next) => {
+  if (req.originalUrl === '/Aether') {
+    res.redirect(301, '/Aether/');
+    return;
+  }
+  next();
+});
+
+app.use(
+  '/Aether',
+  express.static(path.resolve(resolvedDirname, 'Aether'), {
+    index: 'index.html',
+    setHeaders: (res) => {
       res.setHeader('Cache-Control', 'no-store');
     },
   })

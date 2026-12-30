@@ -117,7 +117,7 @@ export function SettingsView({
   ];
 
   const resolvedTab = tabs.some((item) => item.id === activeTab) ? activeTab : 'general';
-  const versionLabel = isAndroidApp ? 'Android v0.4.500' : nativePcAvailable ? 'Windows v0.5.500' : 'Web v0.2.150';
+  const versionLabel = isAndroidApp ? 'Android v1.0.000' : nativePcAvailable ? 'Windows v1.0.000' : 'Web v1.0.000';
 
   return (
     <div className="spotlight-canvas h-full overflow-y-auto px-4 sm:px-6 pt-6 sm:pt-20 pb-12 pb-safe">

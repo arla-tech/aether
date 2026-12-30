@@ -16,9 +16,9 @@ export interface DesktopExeInfo {
   androidSizeBytes?: number;
 }
 
-const DEFAULT_PC_VERSION = '0.5.500';
-const DEFAULT_ANDROID_VERSION = '0.4.500';
-const DEFAULT_WEB_VERSION = '0.2.150';
+const DEFAULT_PC_VERSION = '1.0.000';
+const DEFAULT_ANDROID_VERSION = '1.0.000';
+const DEFAULT_WEB_VERSION = '1.0.000';
 
 function triggerBlobDownload(blob: Blob, targetName: string): void {
   const url = URL.createObjectURL(blob);

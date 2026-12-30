@@ -440,7 +440,7 @@ public class FloatingOverlayService extends Service {
         titleWrap.addView(statusDot, dotLp);
 
         modelView = new TextView(this);
-        modelView.setText("v0.4.500");
+        modelView.setText("v1.0.000");
         modelView.setTextColor(Color.parseColor("#99FFFFFF"));
         modelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
         modelView.setSingleLine(true);
@@ -991,7 +991,7 @@ public class FloatingOverlayService extends Service {
             if (model != null && !model.trim().isEmpty()) {
                 modelView.setText(model.trim());
             } else {
-                modelView.setText("v0.4.500");
+                modelView.setText("v1.0.000");
             }
         }
         if (statusDot != null) {

@@ -144,7 +144,7 @@ export function DrawerMenu({
               Aether
             </span>
             <span className="font-mono text-[11px] text-slate-500 dark:text-neutral-500">
-              {isAndroidApp ? '0.4.500' : showOpenApps ? '0.5.500' : '0.2.150'}
+              {isAndroidApp ? '1.0.000' : showOpenApps ? '1.0.000' : '1.0.000'}
             </span>
           </div>
           <button

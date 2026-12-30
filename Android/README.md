@@ -1,4 +1,4 @@
-# Aether for Android (v0.4.500) — Open Source
+# Aether for Android (v1.0.000) — Open Source
 
 Complete source code for the Aether Android app, including:
 - `src/com/aether/assistant/MainActivity.java` — WebView host, JS bridge, EN/RU language sync, QR camera permission handling, Send to Notes
@@ -14,6 +14,6 @@ Requirements: OpenJDK 17, Node.js 20+, Android SDK (`platforms;android-34`, `bui
 ANDROID_SDK_ROOT=/path/to/android-sdk bash build-apk.sh
 ```
 
-Output: `release/Aether-0.4.500.apk`. A local release keystore is generated automatically on first build if `aether-release.jks` is not present.
+Output: `release/Aether-1.0.000.apk`. A local release keystore is generated automatically on first build if `aether-release.jks` is not present.
 
 Licensed under the MIT License (ARLA TECH): https://arla-tech.github.io/arla-tech/#/license

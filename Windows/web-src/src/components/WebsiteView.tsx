@@ -743,9 +743,9 @@ export function WebsiteView({
   const t = COPY[language];
   const [exeInfo, setExeInfo] = useState<DesktopExeInfo>({
     available: false,
-    pcVersion: '0.5.500',
-    androidVersion: '0.4.500',
-    webVersion: '0.2.150',
+    pcVersion: '1.0.000',
+    androidVersion: '1.0.000',
+    webVersion: '1.0.000',
   });
   const [downloadingType, setDownloadingType] = useState<'installer' | 'portable' | 'android' | null>(null);
   const [downloadProgress, setDownloadProgress] = useState(0);
@@ -769,9 +769,9 @@ export function WebsiteView({
     }
   }
 
-  const pcVersion = exeInfo.pcVersion || '0.5.500';
-  const androidVersion = exeInfo.androidVersion || '0.4.500';
-  const webVersion = exeInfo.webVersion || '0.2.150';
+  const pcVersion = exeInfo.pcVersion || '1.0.000';
+  const androidVersion = exeInfo.androidVersion || '1.0.000';
+  const webVersion = exeInfo.webVersion || '1.0.000';
   const installerSizeMb = Math.round(
     (exeInfo.installerSizeBytes || exeInfo.sizeBytes || 0) / (1024 * 1024)
   );
@@ -839,6 +839,7 @@ export function WebsiteView({
             >
               {t.nav.openApp}
             </button>
+            <a href="/aether-notes/" className="transition-colors hover:text-slate-900 whitespace-nowrap shrink-0 dark:hover:text-white">Aether Notes</a>
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
@@ -1170,6 +1171,26 @@ export function WebsiteView({
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
+                  <div className="flex flex-col justify-between gap-5 py-7 sm:flex-row sm:items-center">
+                    <div>
+                      <div className="flex items-baseline gap-3">
+                        <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">Aether Notes</h3>
+                        <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-neutral-400">v0.2.000</span>
+                      </div>
+                      <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">
+                        {language === 'ru'
+                          ? 'Заметки с ИИ-панелью: вопросы без правок, редактирование с откатом и подсветка текста. Без управления ПК и плавающей панели.'
+                          : 'Notes app with AI sidebar: ask without editing, edit with Undo, and light up key passages. No PC control or floating bar.'}
+                      </p>
+                    </div>
+                    <a
+                      href="/aether-notes/"
+                      className="flex min-h-[42px] items-center gap-2 border border-slate-300 px-5 py-2.5 text-xs font-semibold text-slate-900 transition-colors hover:border-slate-900 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-white/[0.25] dark:text-white dark:hover:border-white dark:hover:bg-white/[0.08]"
+                    >
+                      <span>{language === 'ru' ? 'Открыть Aether Notes' : 'Open Aether Notes'}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
                 </div>
 
                 {(downloadingType || downloadError) && (
@@ -1231,6 +1252,7 @@ export function WebsiteView({
             >
               {t.nav.providers}
             </button>
+            <a href="/aether-notes/" className="transition-colors hover:text-slate-900 dark:hover:text-white">Aether Notes</a>
             <a
               href={LICENSE_URL}
               target="_blank"

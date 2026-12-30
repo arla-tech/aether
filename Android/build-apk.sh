@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="0.4.500"
+VERSION="1.0.000"
 SDK_ROOT="${ANDROID_SDK_ROOT:-/opt/android-sdk}"
 BUILD_TOOLS="$SDK_ROOT/build-tools/34.0.0"
 PLATFORM_JAR="$SDK_ROOT/platforms/android-34/android.jar"

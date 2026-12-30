@@ -35,7 +35,7 @@ import java.util.Map;
 public class MainActivity extends Activity {
     private static final String APP_HOST = "aether.local";
     private static final String START_URL = "https://" + APP_HOST + "/";
-    private static final String APP_VERSION = "0.4.500";
+    private static final String APP_VERSION = "1.0.000";
     private static final String PREFS_NAME = "aether_prefs";
     private static final String PREF_LANG = "lang";
     private static final int CAMERA_PERMISSION_REQUEST = 4021;
@@ -349,7 +349,7 @@ public class MainActivity extends Activity {
                         return jsonResponse("{\"nativePcAvailable\":false,\"platform\":\"android\"}");
                     }
                     if ("/api/desktop/exe-info".equals(path)) {
-                        return jsonResponse("{\"available\":false,\"pcVersion\":\"0.5.500\",\"androidVersion\":\"" + APP_VERSION + "\",\"webVersion\":\"0.2.150\"}");
+                        return jsonResponse("{\"available\":false,\"pcVersion\":\"1.0.000\",\"androidVersion\":\"" + APP_VERSION + "\",\"webVersion\":\"1.0.000\"}");
                     }
 
                     String assetPath = "www" + path;

@@ -1,6 +1,6 @@
 {
   "name": "aether-desktop",
-  "version": "0.5.500",
+  "version": "1.0.000",
   "description": "Aether Multi-Model AI Assistant with Always-Waiting Voice Overlay and controlled PC integration",
   "main": "main.cjs",
   "scripts": {
@@ -8,7 +8,7 @@
     "prepare:app": "node prepare-bundle.mjs",
     "start": "electron .",
     "start:installer": "electron . --installer",
-    "dist:win": "npm run prepare:icons && npm run prepare:app && electron-builder --win && node -e \"const fs=require('node:fs');fs.copyFileSync('release/Aether-0.5.500-portable.exe','release/Aether-0.5.500-Installer.exe')\"",
+    "dist:win": "npm run prepare:icons && npm run prepare:app && electron-builder --win && node -e \"const fs=require('node:fs');fs.copyFileSync('release/Aether-1.0.000-portable.exe','release/Aether-1.0.000-Installer.exe')\"",
     "dist:win:portable": "npm run prepare:icons && npm run prepare:app && electron-builder --win portable",
     "dist:mac": "npm run prepare:icons && npm run prepare:app && electron-builder --mac",
     "dist:linux": "npm run prepare:icons && npm run prepare:app && electron-builder --linux"
@@ -49,7 +49,7 @@
       ]
     },
     "portable": {
-      "artifactName": "Aether-0.5.500-portable.${ext}"
+      "artifactName": "Aether-1.0.000-portable.${ext}"
     },
     "nsis": {
       "include": "build/installer.nsh",

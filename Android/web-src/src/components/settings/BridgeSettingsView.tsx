@@ -59,9 +59,9 @@ export function BridgeSettingsView({
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [exeInfo, setExeInfo] = useState<DesktopExeInfo>({
     available: false,
-    pcVersion: '0.5.500',
-    androidVersion: '0.4.500',
-    webVersion: '0.2.150',
+    pcVersion: '1.0.000',
+    androidVersion: '1.0.000',
+    webVersion: '1.0.000',
   });
 
   useEffect(() => {
@@ -308,7 +308,7 @@ export function BridgeSettingsView({
               {t.downloadsTitle}
             </h3>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
-              PC v{exeInfo.pcVersion || '0.5.500'} · Android v{exeInfo.androidVersion || '0.4.500'} · Web v{exeInfo.webVersion || '0.2.150'} · <code className="font-mono">Ctrl+Shift+Space</code>
+              PC v{exeInfo.pcVersion || '1.0.000'} · Android v{exeInfo.androidVersion || '1.0.000'} · Web v{exeInfo.webVersion || '1.0.000'} · <code className="font-mono">Ctrl+Shift+Space</code>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -323,7 +323,7 @@ export function BridgeSettingsView({
                 <span>
                   {downloadingType === 'installer'
                     ? `${downloadProgress}%`
-                    : `${t.installer} v${exeInfo.pcVersion || '0.5.500'}${
+                    : `${t.installer} v${exeInfo.pcVersion || '1.0.000'}${
                         exeInfo.installerSizeBytes || exeInfo.sizeBytes
                           ? ` (${Math.round((exeInfo.installerSizeBytes || exeInfo.sizeBytes || 0) / (1024 * 1024))} MB)`
                           : ''
@@ -342,7 +342,7 @@ export function BridgeSettingsView({
                 <span>
                   {downloadingType === 'android'
                     ? `${downloadProgress}%`
-                    : `${t.androidApk} v${exeInfo.androidVersion || '0.4.500'}${
+                    : `${t.androidApk} v${exeInfo.androidVersion || '1.0.000'}${
                         exeInfo.androidSizeBytes
                           ? ` (${(exeInfo.androidSizeBytes / (1024 * 1024)).toFixed(1)} MB)`
                           : ''

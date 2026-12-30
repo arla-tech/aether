@@ -21,9 +21,9 @@ declare global {
 export type DeviceType = 'pc' | 'android' | 'web';
 
 export const APP_VERSIONS: Record<DeviceType, string> = {
-  pc: '0.5.500',
-  android: '0.4.500',
-  web: '0.2.150',
+  pc: '1.0.000',
+  android: '1.0.000',
+  web: '1.0.000',
 };
 
 export function isStandaloneAndroidApp(): boolean {

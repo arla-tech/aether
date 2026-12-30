@@ -34,7 +34,7 @@ export function CustomInstallerView({
     platform: 'win32',
     defaultInstallDir: 'C:\\Users\\User\\AppData\\Local\\Programs\\Aether',
     alreadyInstalled: false,
-    version: '0.5.500',
+    version: '1.0.000',
   });
   const [installDir, setInstallDir] = useState(
     'C:\\Users\\User\\AppData\\Local\\Programs\\Aether'
