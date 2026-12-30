@@ -1,0 +1,176 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+@keyframes messageRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.message-enter {
+  animation: messageRise 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.spotlight-canvas {
+  background-color: #f8fafc;
+  background-image: radial-gradient(
+    ellipse 78% 60% at 50% 105%,
+    rgba(226, 232, 240, 0.9) 0%,
+    rgba(241, 245, 249, 0.5) 45%,
+    transparent 80%
+  );
+}
+
+.dark .spotlight-canvas {
+  background-color: #000000;
+  background-image: radial-gradient(
+    ellipse 80% 62% at 50% 102%,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(165, 168, 175, 0.17) 36%,
+    rgba(45, 47, 52, 0.32) 64%,
+    rgba(0, 0, 0, 0.96) 86%,
+    #000000 100%
+  );
+}
+
+.spotlight-dock {
+  box-shadow:
+    0 0 48px rgba(15, 23, 42, 0.08),
+    0 12px 32px rgba(15, 23, 42, 0.06);
+  transition: box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease;
+}
+
+.dark .spotlight-dock {
+  box-shadow:
+    0 0 65px 6px rgba(255, 255, 255, 0.2),
+    0 16px 40px rgba(0, 0, 0, 0.65);
+}
+
+.dark .spotlight-dock:focus-within {
+  box-shadow:
+    0 0 80px 10px rgba(255, 255, 255, 0.28),
+    0 16px 44px rgba(0, 0, 0, 0.75);
+}
+
+.dark .spotlight-dock-listening {
+  box-shadow:
+    0 0 88px 12px rgba(255, 255, 255, 0.34),
+    0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+@keyframes topLightBreathe {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scaleX(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1.04);
+  }
+}
+
+.top-light-bar {
+  box-shadow:
+    0 0 24px 1px rgba(15, 23, 42, 0.08),
+    0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.top-light-bar:hover,
+.top-light-bar:focus-within {
+  box-shadow:
+    0 0 36px 4px rgba(15, 23, 42, 0.14),
+    0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+.dark .top-light-bar {
+  box-shadow:
+    0 0 28px 2px rgba(255, 255, 255, 0.1),
+    0 8px 24px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.dark .top-light-bar:hover,
+.dark .top-light-bar:focus-within {
+  box-shadow:
+    0 0 44px 6px rgba(255, 255, 255, 0.2),
+    0 14px 36px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.dark .top-light-bar-active {
+  box-shadow:
+    0 0 48px 8px rgba(255, 255, 255, 0.24),
+    0 12px 34px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.top-light-beam {
+  animation: topLightBreathe 3.4s ease-in-out infinite;
+}
+
+.app-drag {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.dark ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

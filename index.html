@@ -1,11 +1,2343 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="refresh" content="0; url=./site/index.html" />
-    <title>Aether</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aether — Talk to your PC. Control it anywhere.</title>
+    <meta
+      name="description"
+      content="Type or speak to open apps, pause music, toggle VPN, and connect your phone with one QR scan. Windows v0.5.500, Android v0.4.500, Web v0.2.150."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #030406;
+        --surface: #080b10;
+        --surface-alt: #05070a;
+        --border: rgba(255, 255, 255, 0.11);
+        --border-strong: rgba(255, 255, 255, 0.32);
+        --text: #ffffff;
+        --muted: #a3a3a3;
+        --subtle: #737373;
+        --emerald: #34d399;
+        --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        color: var(--text);
+        background-color: var(--bg);
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .orbital-grid {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.055;
+        background-image:
+          linear-gradient(to right, #ffffff 1px, transparent 1px),
+          linear-gradient(to bottom, #ffffff 1px, transparent 1px);
+        background-size: 72px 72px;
+      }
+
+      .font-display {
+        font-family: var(--font-display);
+      }
+
+      .font-mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        border-bottom: 1px solid var(--border);
+        background: rgba(3, 4, 6, 0.84);
+        backdrop-filter: blur(20px);
+      }
+
+      .container {
+        position: relative;
+        z-index: 1;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        height: 64px;
+      }
+
+      .brand {
+        font-family: var(--font-display);
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #fff;
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 32px;
+      }
+
+      nav a {
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        white-space: nowrap;
+        transition: color 160ms ease;
+      }
+
+      nav a:hover {
+        color: #fff;
+      }
+
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .lang-switch {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(0, 0, 0, 0.45);
+        padding: 2px;
+        gap: 2px;
+      }
+
+      .lang-btn {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 600;
+        padding: 5px 10px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 140ms ease, color 140ms ease;
+      }
+
+      .lang-btn:hover {
+        color: #ffffff;
+      }
+
+      .lang-btn[aria-pressed='true'] {
+        background: #ffffff;
+        color: #000000;
+      }
+
+      .btn-primary,
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+        cursor: pointer;
+      }
+
+      .btn-primary {
+        background: #ffffff;
+        color: #000000;
+        border: 1px solid #ffffff;
+        padding: 12px 24px;
+      }
+
+      .btn-primary:hover {
+        background: #e5e5e5;
+      }
+
+      .btn-primary-sm {
+        padding: 8px 16px;
+        font-size: 12px;
+        letter-spacing: 0.02em;
+      }
+
+      .btn-secondary {
+        background: rgba(0, 0, 0, 0.35);
+        color: #ffffff;
+        border: 1px solid var(--border-strong);
+        padding: 12px 22px;
+        font-weight: 500;
+        backdrop-filter: blur(12px);
+      }
+
+      .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.09);
+        border-color: #ffffff;
+      }
+
+      .btn-ghost {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #d4d4d4;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 12px 10px;
+        white-space: nowrap;
+        transition: color 160ms ease;
+      }
+
+      .btn-ghost:hover {
+        color: #fff;
+      }
+
+      /* Reticle Frame */
+      .reticle {
+        position: relative;
+        border: 1px solid var(--border);
+        background: #050608;
+      }
+
+      .reticle::before,
+      .reticle::after,
+      .reticle > .corner-bl,
+      .reticle > .corner-br {
+        content: '';
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .reticle::before {
+        top: -1px;
+        left: -1px;
+        border-top: 1px solid rgba(255, 255, 255, 0.55);
+        border-left: 1px solid rgba(255, 255, 255, 0.55);
+      }
+
+      .reticle::after {
+        top: -1px;
+        right: -1px;
+        border-top: 1px solid rgba(255, 255, 255, 0.55);
+        border-right: 1px solid rgba(255, 255, 255, 0.55);
+      }
+
+      .reticle > .corner-bl {
+        bottom: -1px;
+        left: -1px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+        border-left: 1px solid rgba(255, 255, 255, 0.55);
+      }
+
+      .reticle > .corner-br {
+        bottom: -1px;
+        right: -1px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+        border-right: 1px solid rgba(255, 255, 255, 0.55);
+      }
+
+      /* Hero */
+      .hero {
+        position: relative;
+        min-height: 82svh;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: #030406;
+      }
+
+      .hero-spotlight {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse 78% 58% at 50% 104%,
+          rgba(255, 255, 255, 0.18) 0%,
+          rgba(148, 163, 184, 0.08) 38%,
+          #030406 76%
+        );
+      }
+
+      .hero-horizon {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 1px;
+        background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.35), transparent);
+        pointer-events: none;
+      }
+
+      .hero-grid {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        align-items: center;
+        gap: 44px;
+        padding: 84px 0 92px;
+      }
+
+      .hero-copy {
+        grid-column: span 6;
+      }
+
+      .hero-visual {
+        grid-column: span 6;
+      }
+
+      .hero h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: clamp(2.45rem, 4.9vw, 4.3rem);
+        font-weight: 600;
+        line-height: 1.04;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+      }
+
+      .hero p.lead {
+        margin: 24px 0 0;
+        max-width: 560px;
+        font-size: 17px;
+        line-height: 1.6;
+        color: #d4d4d4;
+      }
+
+      .actions {
+        margin-top: 34px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .spec-line {
+        margin-top: 38px;
+        padding-top: 20px;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+      }
+
+      /* ─── Real UI Preview 0: Exact Frameless Windows App (App.tsx + AssistantView.tsx) ─── */
+      .app-win {
+        background: #000000;
+        border-color: rgba(255, 255, 255, 0.14);
+        box-shadow: 0 32px 90px -20px rgba(255, 255, 255, 0.16);
+        overflow: hidden;
+      }
+
+      .app-titlebar {
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 8px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(6, 6, 7, 0.95);
+        user-select: none;
+      }
+
+      .app-tb-left {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .app-tb-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #a3a3a3;
+      }
+
+      .app-tb-brand {
+        font-family: var(--font-display);
+        font-size: 12px;
+        font-weight: 600;
+        color: #ffffff;
+        letter-spacing: -0.01em;
+      }
+
+      .app-tb-ver {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--subtle);
+      }
+
+      .app-tb-right {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+
+      .app-tb-phone {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        padding: 0 10px;
+        margin-right: 4px;
+        font-size: 11px;
+        font-weight: 500;
+        color: #e5e5e5;
+      }
+
+      .app-spotlight-body {
+        min-height: 340px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 20px 24px;
+        background-color: #000000;
+        background-image: radial-gradient(
+          ellipse 80% 62% at 50% 102%,
+          rgba(255, 255, 255, 0.3) 0%,
+          rgba(165, 168, 175, 0.14) 36%,
+          rgba(45, 47, 52, 0.28) 64%,
+          rgba(0, 0, 0, 0.96) 86%,
+          #000000 100%
+        );
+      }
+
+      .app-msg-group {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .app-msg-group.user {
+        align-items: flex-end;
+      }
+
+      .app-msg-group.ai {
+        align-items: flex-start;
+        margin-top: 16px;
+      }
+
+      .app-msg-meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 4px;
+        font-size: 11px;
+        color: #a3a3a3;
+      }
+
+      .app-msg-meta strong {
+        font-weight: 500;
+        color: #d4d4d4;
+      }
+
+      .app-bubble-user {
+        max-width: 88%;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.15);
+        padding: 10px 16px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: #ffffff;
+      }
+
+      .app-bubble-ai {
+        max-width: 92%;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(20, 21, 25, 0.9);
+        padding: 10px 16px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: #f5f5f5;
+      }
+
+      .app-cmd-card {
+        margin-top: 8px;
+        width: 100%;
+        max-width: 92%;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(17, 18, 22, 0.95);
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .app-cmd-title {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #ffffff;
+      }
+
+      .app-cmd-raw {
+        margin-top: 2px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: #a3a3a3;
+      }
+
+      .app-cmd-ok {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--emerald);
+        flex-shrink: 0;
+      }
+
+      .spotlight-dock {
+        margin-top: 24px;
+        border-radius: 24px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(34, 36, 41, 0.85);
+        padding: 12px 16px 10px;
+        backdrop-filter: blur(28px);
+        box-shadow:
+          0 0 60px 4px rgba(255, 255, 255, 0.18),
+          0 16px 40px rgba(0, 0, 0, 0.65);
+      }
+
+      .dock-row1 {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .dock-ph {
+        font-size: 13.5px;
+        color: rgba(163, 163, 163, 0.9);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .dock-btns {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .circle-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #121316;
+        color: #d4d4d4;
+      }
+
+      .circle-btn.send {
+        background: #ffffff;
+        color: #000000;
+      }
+
+      .dock-row2 {
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .dock-pills {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .dock-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(20, 21, 24, 0.9);
+        padding: 0 12px;
+        font-size: 11px;
+        font-weight: 500;
+        color: #d4d4d4;
+        white-space: nowrap;
+      }
+
+      .dock-pill.active {
+        border-color: rgba(255, 255, 255, 0.7);
+        background: #ffffff;
+        color: #000000;
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.22);
+      }
+
+      /* Systems */
+      .systems {
+        padding: 112px 0;
+      }
+
+      .systems-head {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 40px;
+      }
+
+      .systems-head h2 {
+        margin: 0;
+        max-width: 680px;
+        font-family: var(--font-display);
+        font-size: clamp(1.9rem, 3.6vw, 3rem);
+        font-weight: 600;
+        line-height: 1.08;
+        letter-spacing: -0.03em;
+        text-wrap: balance;
+      }
+
+      .pillar {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        align-items: center;
+        gap: 56px;
+        padding: 88px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .pillar:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+
+      .pillar-copy {
+        grid-column: span 5;
+      }
+
+      .pillar-media {
+        grid-column: span 7;
+      }
+
+      .pillar-num {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--subtle);
+      }
+
+      .pillar h3 {
+        margin: 16px 0 0;
+        font-family: var(--font-display);
+        font-size: clamp(1.5rem, 2.4vw, 1.95rem);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+
+      .pillar p.desc {
+        margin: 16px 0 0;
+        font-size: 16px;
+        line-height: 1.65;
+        color: var(--muted);
+      }
+
+      .pillar p.specs {
+        margin: 24px 0 0;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--subtle);
+      }
+
+      .ui-stage {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        background: #000000;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .ui-eyebrow {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--subtle);
+        margin: 0;
+      }
+
+      /* ─── Pillar 01: Exact TopSpotlightBar.tsx ─── */
+      .fbar-stage {
+        background-color: #06070a;
+        background-image:
+          radial-gradient(ellipse 65% 45% at 50% 0%, rgba(255, 255, 255, 0.12), transparent 70%),
+          linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 100% 100%, 40px 40px, 40px 40px;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .fbar-group {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .top-light-hairline {
+        margin: 0 auto;
+        height: 1.5px;
+        width: 66%;
+        border-radius: 999px;
+        background: linear-gradient(to right, transparent, #ffffff, transparent);
+      }
+
+      .fbar-idle {
+        min-width: 230px;
+        max-width: 330px;
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(34, 36, 41, 0.58);
+        backdrop-filter: blur(28px);
+        overflow: hidden;
+        box-shadow:
+          0 0 28px 2px rgba(255, 255, 255, 0.1),
+          0 8px 24px rgba(0, 0, 0, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      }
+
+      .fbar-idle-inner {
+        padding: 8px 16px;
+        text-align: center;
+      }
+
+      .fbar-idle-inner p {
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .fbar-idle-inner p.you {
+        font-size: 10.5px;
+        color: rgba(212, 212, 212, 0.9);
+      }
+
+      .fbar-idle-inner p.ai {
+        margin-top: 2px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #ffffff;
+      }
+
+      .fbar-connector {
+        width: 1px;
+        height: 20px;
+        background: linear-gradient(to bottom, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.1));
+      }
+
+      .fbar-expanded {
+        width: 100%;
+        max-width: 420px;
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(34, 36, 41, 0.92);
+        backdrop-filter: blur(28px);
+        overflow: hidden;
+        box-shadow:
+          0 0 44px 6px rgba(255, 255, 255, 0.18),
+          0 14px 36px rgba(0, 0, 0, 0.8),
+          inset 0 1px 0 rgba(255, 255, 255, 0.42);
+      }
+
+      .fbar-expanded-body {
+        padding: 8px 14px 10px;
+      }
+
+      .fbar-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .fbar-status {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+        font-size: 10.5px;
+        color: #d4d4d4;
+      }
+
+      .eq-bars {
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 1.5px;
+        height: 12px;
+        flex-shrink: 0;
+      }
+
+      .eq-bars span {
+        width: 1.5px;
+        border-radius: 999px;
+        background: #ffffff;
+      }
+
+      .fbar-controls {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      .fbar-mic-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #ffffff;
+        color: #000000;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .fbar-unfold-btn {
+        height: 28px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.06);
+        padding: 0 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        font-weight: 500;
+        color: #f5f5f5;
+      }
+
+      .fbar-lines {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 11.5px;
+      }
+
+      .fbar-line {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .fbar-line .lbl {
+        width: 44px;
+        flex-shrink: 0;
+        font-weight: 500;
+        color: #a3a3a3;
+      }
+
+      .fbar-line.ai .lbl {
+        color: #ffffff;
+      }
+
+      .fbar-input {
+        margin-top: 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(18, 19, 22, 0.85);
+        padding: 4px 4px 4px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .fbar-input span.ph {
+        font-size: 12px;
+        color: rgba(163, 163, 163, 0.9);
+      }
+
+      /* ─── Pillar 02: Exact BridgeSettingsView.tsx + ApprovedAppsView.tsx ─── */
+      .pc-stage {
+        background-image: radial-gradient(ellipse 80% 60% at 50% 105%, rgba(255, 255, 255, 0.16), transparent 72%);
+      }
+
+      .pc-layout {
+        display: grid;
+        grid-template-columns: 7fr 5fr;
+        gap: 14px;
+        width: 100%;
+      }
+
+      .pc-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .pc-card {
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(16, 17, 21, 0.95);
+        overflow: hidden;
+      }
+
+      .pc-mode-card {
+        padding: 14px;
+      }
+
+      .pc-mode-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-display);
+        font-size: 11px;
+        font-weight: 600;
+        color: #ffffff;
+      }
+
+      .pc-mode-grid {
+        margin-top: 10px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .pc-mode-pill {
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 6px 8px;
+        text-align: center;
+        font-size: 10px;
+        font-weight: 500;
+        color: #d4d4d4;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .pc-mode-pill.active {
+        border-color: #ffffff;
+        background: #ffffff;
+        color: #000000;
+        font-weight: 600;
+      }
+
+      .pc-perm-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .pc-perm-row:last-child {
+        border-bottom: none;
+      }
+
+      .pc-perm-title {
+        font-size: 11.5px;
+        font-weight: 500;
+        color: #ffffff;
+      }
+
+      .pc-perm-desc {
+        margin-top: 1px;
+        font-size: 9.5px;
+        color: #a3a3a3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 245px;
+      }
+
+      .chk {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: rgba(0, 0, 0, 0.5);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: #000000;
+      }
+
+      .chk.on {
+        border-color: #ffffff;
+        background: #ffffff;
+      }
+
+      .apps-card {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .apps-head {
+        padding: 10px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(0, 0, 0, 0.4);
+        font-family: var(--font-display);
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .apps-cols {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 8px;
+        padding: 7px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(0, 0, 0, 0.25);
+        font-size: 9.5px;
+        color: #a3a3a3;
+      }
+
+      .apps-row {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .apps-row-name {
+        font-size: 11.5px;
+        font-weight: 500;
+        color: #ffffff;
+      }
+
+      .apps-row-target {
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        color: #a3a3a3;
+      }
+
+      .apps-row-status {
+        font-size: 10.5px;
+        font-weight: 500;
+        color: #ffffff;
+        text-decoration: underline;
+        text-decoration-color: rgba(255, 255, 255, 0.4);
+        text-underline-offset: 4px;
+      }
+
+      .apps-footer {
+        margin-top: auto;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 8px 14px;
+        text-align: right;
+      }
+
+      .apps-add {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #000000;
+        padding: 4px 10px;
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      /* ─── Pillar 03: Exact PhonePairModal.tsx + Android App Screen ─── */
+      .pair-stage {
+        background-image: radial-gradient(ellipse 68% 72% at 50% 50%, rgba(255, 255, 255, 0.12), transparent 72%);
+      }
+
+      .pair-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        width: 100%;
+      }
+
+      .qr-modal {
+        position: relative;
+        width: 100%;
+        max-width: 296px;
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: #0d0e12;
+        padding: 16px;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      }
+
+      .qr-modal-glow {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 66%;
+        height: 2px;
+        background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.75), transparent);
+      }
+
+      .qr-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .qr-head-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .qr-icon-box {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.06);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .qr-title {
+        font-family: var(--font-display);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .qr-sub {
+        font-size: 9px;
+        color: #a3a3a3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .qr-center {
+        margin-top: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .qr-box {
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: #ffffff;
+        padding: 8px;
+        width: 118px;
+        height: 118px;
+      }
+
+      .qr-info {
+        margin-top: 10px;
+        width: 100%;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(0, 0, 0, 0.4);
+        padding: 6px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 9.5px;
+      }
+
+      .qr-meta {
+        margin-top: 6px;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 9px;
+        color: #a3a3a3;
+      }
+
+      .qr-actions {
+        margin-top: 12px;
+        display: flex;
+        gap: 6px;
+      }
+
+      .qr-btn {
+        flex: 1;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        padding: 6px 8px;
+        text-align: center;
+        font-size: 10px;
+        font-weight: 500;
+        color: #f5f5f5;
+        white-space: nowrap;
+      }
+
+      .qr-btn.primary {
+        background: #ffffff;
+        border-color: #ffffff;
+        color: #000000;
+        font-weight: 600;
+      }
+
+      .pair-link {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--font-mono);
+        font-size: 9px;
+        color: var(--muted);
+      }
+
+      .pair-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #ffffff;
+      }
+
+      .pair-line {
+        width: 32px;
+        border-top: 1px dashed rgba(255, 255, 255, 0.45);
+      }
+
+      .android-frame {
+        width: 198px;
+        flex-shrink: 0;
+        border-radius: 24px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: #000000;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 24px 60px -20px rgba(255, 255, 255, 0.2);
+      }
+
+      .android-head {
+        height: 44px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(0, 0, 0, 0.9);
+        padding: 0 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .android-title {
+        text-align: center;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .android-title strong {
+        display: block;
+        font-family: var(--font-display);
+        font-size: 11px;
+        line-height: 1;
+      }
+
+      .android-title span {
+        display: block;
+        margin-top: 2px;
+        font-family: var(--font-mono);
+        font-size: 8.5px;
+        color: #a3a3a3;
+      }
+
+      .android-qr-badge {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #000000;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .android-body {
+        flex: 1;
+        padding: 20px 12px 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        text-align: center;
+        background-image: radial-gradient(ellipse 95% 60% at 50% 106%, rgba(255, 255, 255, 0.28) 0%, rgba(165, 168, 175, 0.12) 40%, #000000 84%);
+      }
+
+      .android-logo {
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: #111216;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-display);
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .android-empty-title {
+        margin: 10px 0 0;
+        font-family: var(--font-display);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .android-paired {
+        margin: 4px 0 0;
+        font-family: var(--font-mono);
+        font-size: 8.5px;
+        color: var(--emerald);
+      }
+
+      .android-notes-chip {
+        margin-top: 10px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.05);
+        padding: 3px 8px;
+        font-size: 9px;
+        color: #d4d4d4;
+      }
+
+      .android-dock {
+        margin-top: 16px;
+        width: 100%;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(34, 36, 41, 0.85);
+        padding: 7px 7px 7px 11px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 9.5px;
+        color: #a3a3a3;
+      }
+
+      /* Deployment Vault */
+      .deploy {
+        border-top: 1px solid var(--border);
+        background: var(--surface-alt);
+        padding: 104px 0;
+      }
+
+      .vault {
+        position: relative;
+        overflow: hidden;
+        background: var(--surface);
+        padding: 56px 48px;
+      }
+
+      .vault-glow {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 160px;
+        background: linear-gradient(to top, rgba(255, 255, 255, 0.06), transparent);
+        pointer-events: none;
+      }
+
+      .vault-head {
+        position: relative;
+        z-index: 2;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 32px;
+      }
+
+      .vault-head h2 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+
+      .vault-head p {
+        margin: 10px 0 0;
+        max-width: 560px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--muted);
+      }
+
+      .deploy-row {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 28px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .deploy-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+
+      .deploy-title {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+      }
+
+      .deploy-title h3 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+
+      .deploy-row p {
+        margin: 6px 0 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      footer {
+        position: relative;
+        z-index: 1;
+        border-top: 1px solid var(--border);
+        background: var(--bg);
+        padding: 40px 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .footer-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+      }
+
+      .footer-links a {
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 160ms ease;
+      }
+
+      .footer-links a:hover {
+        color: #fff;
+      }
+
+      @media (max-width: 960px) {
+        nav {
+          display: none;
+        }
+        .topbar-dl {
+          display: none;
+        }
+        .hero-grid {
+          grid-template-columns: 1fr;
+          padding: 56px 0 64px;
+        }
+        .hero-copy,
+        .hero-visual {
+          grid-column: span 1;
+        }
+        .pillar {
+          grid-template-columns: 1fr;
+          gap: 32px;
+          padding: 64px 0;
+        }
+        .pillar-copy,
+        .pillar-media {
+          grid-column: span 1;
+        }
+        .pillar-reverse .pillar-media {
+          order: 2;
+        }
+        .pillar-reverse .pillar-copy {
+          order: 1;
+        }
+        .ui-stage {
+          aspect-ratio: auto;
+          padding: 20px;
+        }
+        .pc-layout {
+          grid-template-columns: 1fr;
+        }
+        .pair-link,
+        .android-frame {
+          display: none;
+        }
+        .vault {
+          padding: 36px 24px;
+        }
+        .deploy-row {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+    </style>
   </head>
-  <body style="background:#000;color:#fff;font-family:system-ui,sans-serif;padding:24px;">
-    <a href="./site/index.html" style="color:#fff;">Open Aether Website</a>
+  <body>
+    <div class="orbital-grid" aria-hidden="true"></div>
+
+    <header>
+      <div class="container topbar">
+        <a href="#overview" class="brand">Aether</a>
+        <nav aria-label="Primary">
+          <a href="#overview" data-i18n="navOverview">Overview</a>
+          <a href="#systems" data-i18n="navFeatures">Features</a>
+          <a href="#download" data-i18n="navDownloads">Downloads</a>
+          <a href="./app/index.html" data-i18n="navOpenApp">Open App</a>
+        </nav>
+        <div class="topbar-right">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">EN</button>
+            <button type="button" class="lang-btn" data-lang-btn="ru" aria-pressed="false">RU</button>
+          </div>
+          <a href="#download" class="btn-primary btn-primary-sm topbar-dl" data-i18n="navDownload">Download</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="overview" class="hero">
+        <div class="hero-spotlight" aria-hidden="true"></div>
+        <div class="hero-horizon" aria-hidden="true"></div>
+        <div class="container">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <h1 data-i18n="heroTitle">Talk to your PC. Control it anywhere.</h1>
+              <p class="lead" data-i18n="heroSub">
+                Type or speak to open apps, pause music, toggle VPN, and connect your phone with one QR scan.
+              </p>
+              <div class="actions">
+                <a
+                  href="./releases/Aether-0.5.500-Installer.exe"
+                  download="Aether-0.5.500-Installer.exe"
+                  class="btn-primary"
+                  data-i18n="btnWindows"
+                >
+                  Download for Windows
+                </a>
+                <a
+                  href="./releases/Aether-0.4.500.apk"
+                  download="Aether-0.4.500.apk"
+                  class="btn-secondary"
+                  data-i18n="btnAndroid"
+                >
+                  Android APK
+                </a>
+                <a href="./app/index.html" class="btn-ghost" data-i18n="btnWeb">Open Web →</a>
+              </div>
+              <div class="spec-line">
+                <span>Windows 0.5.500</span>
+                <span aria-hidden="true">·</span>
+                <span>Android 0.4.500</span>
+                <span aria-hidden="true">·</span>
+                <span>Web 0.2.150</span>
+                <span aria-hidden="true">·</span>
+                <span data-i18n="metaSuffix">Bring your own API key</span>
+              </div>
+            </div>
+
+            <!-- Exact Frameless Windows App Window -->
+            <div class="hero-visual">
+              <div class="reticle app-win">
+                <span class="corner-bl" aria-hidden="true"></span>
+                <span class="corner-br" aria-hidden="true"></span>
+
+                <div class="app-titlebar">
+                  <div class="app-tb-left">
+                    <span class="app-tb-icon" style="color:#e5e5e5;" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+                    </span>
+                    <span class="app-tb-brand">Aether</span>
+                    <span class="app-tb-ver">v0.5.500</span>
+                  </div>
+                  <div class="app-tb-right">
+                    <span class="app-tb-phone">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+                      <span data-i18n="uiAddPhone">Add Phone</span>
+                    </span>
+                    <span class="app-tb-icon" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></svg>
+                    </span>
+                    <span class="app-tb-icon" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+                    </span>
+                    <span class="app-tb-icon" aria-hidden="true">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
+                    </span>
+                    <span class="app-tb-icon" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="app-spotlight-body">
+                  <div>
+                    <div class="app-msg-group user">
+                      <div class="app-msg-meta">
+                        <strong data-i18n="uiYou">You</strong>
+                        <span aria-hidden="true">·</span>
+                        <span class="font-mono">14:22:08</span>
+                      </div>
+                      <div class="app-bubble-user" data-i18n="uiUserPrompt">
+                        Pause Spotify and open Discord
+                      </div>
+                    </div>
+
+                    <div class="app-msg-group ai">
+                      <div class="app-msg-meta">
+                        <strong>Gemini</strong>
+                        <span aria-hidden="true">·</span>
+                        <span class="font-mono">gemini-2.5-flash</span>
+                        <span aria-hidden="true">·</span>
+                        <span class="font-mono">14:22:09</span>
+                      </div>
+                      <div class="app-bubble-ai">
+                        <span data-i18n="uiReplyBefore">Done — </span><strong>Spotify</strong><span data-i18n="uiReplyAfter"> is paused and </span><strong>Discord</strong><span data-i18n="uiReplyEnd"> is open.</span>
+                      </div>
+
+                      <div class="app-cmd-card">
+                        <div style="min-width:0;">
+                          <div class="app-cmd-title">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+                            <span data-i18n="uiCmdPause">Pause Music</span>
+                          </div>
+                          <div class="app-cmd-raw">{{PAUSE_MUSIC}}</div>
+                        </div>
+                        <span class="app-cmd-ok">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                          <span data-i18n="uiExecuted">Executed</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="spotlight-dock">
+                    <div class="dock-row1">
+                      <span class="dock-ph" data-i18n="uiDockPlaceholder">Ask anything or control your PC...</span>
+                      <div class="dock-btns">
+                        <span class="circle-btn" aria-hidden="true">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                        </span>
+                        <span class="circle-btn send" aria-hidden="true">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+                        </span>
+                      </div>
+                    </div>
+                    <div class="dock-row2">
+                      <div class="dock-pills">
+                        <span class="dock-pill">gemini-2.5-flash</span>
+                        <span class="dock-pill active">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+                          <span data-i18n="uiAlwaysWaiting">Always waiting</span>
+                        </span>
+                      </div>
+                      <svg width="28" height="28" viewBox="0 0 28 28" style="transform:rotate(-90deg);flex-shrink:0;" aria-hidden="true">
+                        <circle cx="14" cy="14" r="10" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="2.5"/>
+                        <circle cx="14" cy="14" r="10" fill="none" stroke="#e5e5e5" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="62.83" stroke-dashoffset="13.8"/>
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="systems" class="systems">
+        <div class="container">
+          <div class="systems-head">
+            <h2 data-i18n="sectionTitle">Three things you will actually use.</h2>
+          </div>
+
+          <!-- Pillar 01: Exact TopSpotlightBar.tsx -->
+          <article class="pillar">
+            <div class="pillar-copy">
+              <p class="pillar-num">01</p>
+              <h3 data-i18n="p1Title">Floating Bar</h3>
+              <p class="desc" data-i18n="p1Body">
+                Fold Aether into a small, see-through bar and drag it anywhere on your screen. At rest it shows your last message and the reply. Hover over it to type a prompt or click controls.
+              </p>
+              <p class="specs" data-i18n="p1Specs">Drag anywhere · Hover to expand · Ctrl+Shift+M</p>
+            </div>
+            <div class="pillar-media">
+              <div class="reticle">
+                <span class="corner-bl" aria-hidden="true"></span>
+                <span class="corner-br" aria-hidden="true"></span>
+                <div class="ui-stage fbar-stage">
+                  <div class="fbar-group">
+                    <p class="ui-eyebrow" data-i18n="uiAtRest">At rest</p>
+                    <div class="fbar-idle">
+                      <div class="top-light-hairline" style="opacity:0.75;" aria-hidden="true"></div>
+                      <div class="fbar-idle-inner">
+                        <p class="you"><span data-i18n="uiYou">You</span>: <span data-i18n="uiRestYou">Pause Spotify</span></p>
+                        <p class="ai">Aether: <span data-i18n="uiRestReply">Paused Spotify.</span></p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="fbar-connector" aria-hidden="true"></div>
+
+                  <div class="fbar-group">
+                    <p class="ui-eyebrow" data-i18n="uiOnHover">On hover</p>
+                    <div class="fbar-expanded">
+                      <div class="top-light-hairline" aria-hidden="true"></div>
+                      <div class="fbar-expanded-body">
+                        <div class="fbar-top-row">
+                          <div class="fbar-status">
+                            <span style="color:#737373;letter-spacing:-1px;" aria-hidden="true">⋮⋮</span>
+                            <span class="eq-bars" aria-hidden="true">
+                              <span style="height:4px;"></span>
+                              <span style="height:9px;"></span>
+                              <span style="height:6px;"></span>
+                              <span style="height:11px;"></span>
+                            </span>
+                            <strong style="font-family:var(--font-display);font-size:11.5px;color:#fff;">Aether</strong>
+                            <span style="color:#737373;">·</span>
+                            <span data-i18n="uiListening">Listening</span>
+                            <span style="color:#525252;">·</span>
+                            <span class="font-mono" style="font-size:10px;color:var(--emerald);" data-i18n="uiActionSummary">Music paused</span>
+                          </div>
+                          <div class="fbar-controls">
+                            <span class="fbar-mic-btn" aria-hidden="true">
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                            </span>
+                            <span class="fbar-unfold-btn">
+                              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
+                              <span data-i18n="uiUnfold">Unfold</span>
+                            </span>
+                          </div>
+                        </div>
+
+                        <div class="fbar-lines">
+                          <div class="fbar-line">
+                            <span class="lbl" data-i18n="uiYou">You</span>
+                            <span style="color:#d4d4d4;" data-i18n="uiRestYou">Pause Spotify</span>
+                          </div>
+                          <div class="fbar-line ai">
+                            <span class="lbl">Aether</span>
+                            <span style="color:#f5f5f5;" data-i18n="uiRestReply">Paused Spotify.</span>
+                          </div>
+                        </div>
+
+                        <div class="fbar-input">
+                          <span class="ph" data-i18n="uiOverlayPh">What do you want to do?</span>
+                          <span class="circle-btn send" style="width:28px;height:28px;" aria-hidden="true">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Pillar 02: Exact BridgeSettingsView.tsx + ApprovedAppsView.tsx -->
+          <article class="pillar pillar-reverse">
+            <div class="pillar-media">
+              <div class="reticle">
+                <span class="corner-bl" aria-hidden="true"></span>
+                <span class="corner-br" aria-hidden="true"></span>
+                <div class="ui-stage pc-stage">
+                  <div class="pc-layout">
+                    <div class="pc-stack">
+                      <div class="pc-card pc-mode-card">
+                        <div class="pc-mode-title">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/></svg>
+                          <span data-i18n="uiTargetTitle">How Aether connects to your PC</span>
+                        </div>
+                        <div class="pc-mode-grid">
+                          <span class="pc-mode-pill active" data-i18n="uiModeNative">Desktop App</span>
+                          <span class="pc-mode-pill" data-i18n="uiModeBridge">Local Bridge</span>
+                          <span class="pc-mode-pill" data-i18n="uiModeSandbox">Demo Mode</span>
+                        </div>
+                      </div>
+
+                      <div class="pc-card">
+                        <div class="pc-perm-row">
+                          <div style="min-width:0;">
+                            <div class="pc-perm-title" data-i18n="uiAllowApps">Allow opening approved apps</div>
+                            <div class="pc-perm-desc" data-i18n="uiAllowAppsDesc">Lets Aether launch only the apps you turned on.</div>
+                          </div>
+                          <span class="chk on" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                          </span>
+                        </div>
+                        <div class="pc-perm-row">
+                          <div style="min-width:0;">
+                            <div class="pc-perm-title" data-i18n="uiAllowMusic">Allow music control</div>
+                            <div class="pc-perm-desc" data-i18n="uiAllowMusicDesc">Lets Aether pause or play music.</div>
+                          </div>
+                          <span class="chk on" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                          </span>
+                        </div>
+                        <div class="pc-perm-row">
+                          <div style="min-width:0;">
+                            <div class="pc-perm-title" data-i18n="uiAllowVpn">Allow VPN on / off</div>
+                            <div class="pc-perm-desc" data-i18n="uiAllowVpnDesc">Happ, V2RayTun, INCY, or system VPN.</div>
+                          </div>
+                          <span class="chk on" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                          </span>
+                        </div>
+                        <div class="pc-perm-row">
+                          <div style="min-width:0;">
+                            <div class="pc-perm-title" data-i18n="uiRequireConfirm">Ask before running actions</div>
+                            <div class="pc-perm-desc" data-i18n="uiRequireConfirmDesc">Wait for Approve before running.</div>
+                          </div>
+                          <span class="chk" aria-hidden="true"></span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="pc-card apps-card">
+                      <div class="apps-head" data-i18n="uiApprovedTitle">Approved Apps</div>
+                      <div class="apps-cols">
+                        <span data-i18n="uiColApp">Application</span>
+                        <span data-i18n="uiColStatus">Status</span>
+                        <span style="width:14px;"></span>
+                      </div>
+                      <div class="apps-row">
+                        <div>
+                          <div class="apps-row-name">Spotify</div>
+                          <div class="apps-row-target">spotify</div>
+                        </div>
+                        <span class="apps-row-status" data-i18n="uiEnabled">Enabled</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#737373" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                      </div>
+                      <div class="apps-row">
+                        <div>
+                          <div class="apps-row-name">Discord</div>
+                          <div class="apps-row-target">discord</div>
+                        </div>
+                        <span class="apps-row-status" data-i18n="uiEnabled">Enabled</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#737373" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                      </div>
+                      <div class="apps-row" style="border-bottom:none;">
+                        <div>
+                          <div class="apps-row-name">Happ VPN</div>
+                          <div class="apps-row-target">happ</div>
+                        </div>
+                        <span class="apps-row-status" data-i18n="uiEnabled">Enabled</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#737373" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                      </div>
+                      <div class="apps-footer">
+                        <span class="apps-add" data-i18n="uiAddApp">+ Add App</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pillar-copy">
+              <p class="pillar-num">02</p>
+              <h3 data-i18n="p2Title">Control Your PC</h3>
+              <p class="desc" data-i18n="p2Body">
+                Ask in plain words to open the apps you approved, pause or resume your music, or turn VPN (Happ, V2RayTun, INCY, or system VPN) on and off. Aether only touches what you allow.
+              </p>
+              <p class="specs" data-i18n="p2Specs">Approved apps only · Music playback · VPN toggle</p>
+            </div>
+          </article>
+
+          <!-- Pillar 03: Exact PhonePairModal.tsx + Android App Screen -->
+          <article class="pillar">
+            <div class="pillar-copy">
+              <p class="pillar-num">03</p>
+              <h3 data-i18n="p3Title">Pair Your Phone</h3>
+              <p class="desc" data-i18n="p3Body">
+                Scan a QR code from the Android app to connect straight to your PC over your local Wi-Fi. Open apps and control music from your phone without a cloud account.
+              </p>
+              <p class="specs" data-i18n="p3Specs">One QR scan · Local network · Android and Windows</p>
+            </div>
+            <div class="pillar-media">
+              <div class="reticle">
+                <span class="corner-bl" aria-hidden="true"></span>
+                <span class="corner-br" aria-hidden="true"></span>
+                <div class="ui-stage pair-stage">
+                  <div class="pair-row">
+                    <div class="qr-modal">
+                      <div class="qr-modal-glow" aria-hidden="true"></div>
+                      <div class="qr-head">
+                        <div class="qr-head-left">
+                          <span class="qr-icon-box" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+                          </span>
+                          <div style="min-width:0;">
+                            <div class="qr-title" data-i18n="uiAddPhone">Add Phone</div>
+                            <div class="qr-sub" data-i18n="uiQrHint">Keep phone and PC on the same Wi-Fi.</div>
+                          </div>
+                        </div>
+                        <span style="color:#a3a3a3;font-size:14px;line-height:1;" aria-hidden="true">×</span>
+                      </div>
+
+                      <div class="qr-center">
+                        <div class="qr-box">
+                          <svg id="mini-qr-svg" viewBox="0 0 23 23" width="100%" height="100%" role="img" aria-label="QR pairing code preview"></svg>
+                        </div>
+
+                        <div class="qr-info">
+                          <span style="display:inline-flex;align-items:center;gap:5px;color:#a3a3a3;">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>
+                            DESKTOP-PC
+                          </span>
+                          <span class="font-mono" style="color:#e5e5e5;">192.168.1.24:3000</span>
+                        </div>
+
+                        <div class="qr-meta">
+                          <span data-i18n="uiQrAppsCount">Approved apps shared with phone</span>
+                          <span class="font-mono" style="color:#e5e5e5;">3</span>
+                        </div>
+                      </div>
+
+                      <div class="qr-actions">
+                        <span class="qr-btn" data-i18n="uiCopyCode">Copy Code</span>
+                        <span class="qr-btn primary" data-i18n="uiNewQr">New QR</span>
+                      </div>
+                    </div>
+
+                    <div class="pair-link" aria-hidden="true">
+                      <span class="pair-dot"></span>
+                      <span class="pair-line"></span>
+                      <span>Wi-Fi</span>
+                    </div>
+
+                    <div class="android-frame">
+                      <div class="android-head">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+                        <div class="android-title">
+                          <strong>Aether</strong>
+                          <span>gemini-2.5-flash</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:4px;">
+                          <span class="android-qr-badge" aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/></svg>
+                          </span>
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#d4d4d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
+                        </div>
+                      </div>
+                      <div class="android-body">
+                        <div style="display:flex;flex-direction:column;align-items:center;">
+                          <div class="android-logo">A</div>
+                          <p class="android-empty-title" data-i18n="uiEmptyTitle">Ready when you are.</p>
+                          <p class="android-paired" data-i18n="uiPairedDesktop">Paired · DESKTOP-PC</p>
+                          <span class="android-notes-chip" data-i18n="uiSendToNotes">Send to Notes</span>
+                        </div>
+                        <div class="android-dock">
+                          <span data-i18n="uiAskAny">Ask anything...</span>
+                          <span class="circle-btn send" style="width:24px;height:24px;" aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="download" class="deploy">
+        <div class="container">
+          <div class="reticle vault">
+            <span class="corner-bl" aria-hidden="true"></span>
+            <span class="corner-br" aria-hidden="true"></span>
+            <div class="vault-glow" aria-hidden="true"></div>
+
+            <div class="vault-head">
+              <h2 data-i18n="deployTitle">Downloads</h2>
+              <p data-i18n="deploySub">
+                Pick Windows, Android, or use the browser version right away with your own API keys.
+              </p>
+            </div>
+
+            <div class="deploy-row">
+              <div>
+                <div class="deploy-title">
+                  <h3 data-i18n="winTitle">Windows App</h3>
+                  <span class="font-mono" style="font-size: 12px; color: var(--muted)">v0.5.500</span>
+                </div>
+                <p data-i18n="winDesc">Frameless desktop window, quick hotkey, movable floating bar, QR phone pairing</p>
+              </div>
+              <a
+                href="./releases/Aether-0.5.500-Installer.exe"
+                download="Aether-0.5.500-Installer.exe"
+                class="btn-primary"
+                data-i18n="winInstaller"
+              >
+                Installer (.exe)
+              </a>
+            </div>
+
+            <div class="deploy-row">
+              <div>
+                <div class="deploy-title">
+                  <h3 data-i18n="androidTitle">Android App</h3>
+                  <span class="font-mono" style="font-size: 12px; color: var(--muted)">v0.4.500</span>
+                </div>
+                <p data-i18n="androidDesc">Signed APK, movable overlay bar, QR scanner for PC, Send to Notes</p>
+              </div>
+              <a
+                href="./releases/Aether-0.4.500.apk"
+                download="Aether-0.4.500.apk"
+                class="btn-secondary"
+                data-i18n="androidBtn"
+              >
+                Download APK
+              </a>
+            </div>
+
+            <div class="deploy-row">
+              <div>
+                <div class="deploy-title">
+                  <h3 data-i18n="webTitle">Web Version</h3>
+                  <span class="font-mono" style="font-size: 12px; color: var(--muted)">v0.2.150</span>
+                </div>
+                <p data-i18n="webDesc">Clean AI chat right in your browser with multi-provider API key auto-detection</p>
+              </div>
+              <a href="./app/index.html" class="btn-secondary" data-i18n="webBtn">Open Web App</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container footer-row">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span class="brand" style="font-size: 14px">Aether</span>
+          <span aria-hidden="true">·</span>
+          <span>ARLA TECH</span>
+        </div>
+        <div class="footer-links">
+          <a href="#overview" data-i18n="navOverview">Overview</a>
+          <a href="#systems" data-i18n="navFeatures">Features</a>
+          <a href="#download" data-i18n="navDownloads">Downloads</a>
+          <a href="./app/index.html" data-i18n="navAssistant">Assistant</a>
+          <a href="https://arla-tech.github.io/arla-tech/#/license" target="_blank" rel="noopener noreferrer">MIT License (ARLA TECH)</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        var qrMatrix = [
+          '111111101010101111111',
+          '100000100101001000001',
+          '101110101110101011101',
+          '101110100011001011101',
+          '101110101010101011101',
+          '100000100110001000001',
+          '111111101010101111111',
+          '000000001101100000000',
+          '101101110010110101101',
+          '010010001101001010010',
+          '111010110110101101110',
+          '001101001001010010101',
+          '101011110111011110011',
+          '000000001010100101100',
+          '111111100101110110101',
+          '100000101100010011010',
+          '101110101011101100111',
+          '101110100110010110100',
+          '101110101101101001011',
+          '100000100010010101100',
+          '111111101101011010111',
+        ];
+        var qrSvg = document.getElementById('mini-qr-svg');
+        if (qrSvg) {
+          var ns = 'http://www.w3.org/2000/svg';
+          for (var y = 0; y < qrMatrix.length; y++) {
+            for (var x = 0; x < qrMatrix[y].length; x++) {
+              if (qrMatrix[y][x] === '1') {
+                var r = document.createElementNS(ns, 'rect');
+                r.setAttribute('x', String(x + 1));
+                r.setAttribute('y', String(y + 1));
+                r.setAttribute('width', '1');
+                r.setAttribute('height', '1');
+                r.setAttribute('fill', '#000000');
+                qrSvg.appendChild(r);
+              }
+            }
+          }
+        }
+
+        var STORAGE_KEY = 'aether_lang_v1';
+        var dict = {
+          en: {
+            docTitle: 'Aether — Talk to your PC. Control it anywhere.',
+            navOverview: 'Overview',
+            navFeatures: 'Features',
+            navDownloads: 'Downloads',
+            navOpenApp: 'Open App',
+            navDownload: 'Download',
+            navAssistant: 'Assistant',
+            heroTitle: 'Talk to your PC. Control it anywhere.',
+            heroSub: 'Type or speak to open apps, pause music, toggle VPN, and connect your phone with one QR scan.',
+            btnWindows: 'Download for Windows',
+            btnAndroid: 'Android APK',
+            btnWeb: 'Open Web →',
+            metaSuffix: 'Bring your own API key',
+            sectionTitle: 'Three things you will actually use.',
+            p1Title: 'Floating Bar',
+            p1Body: 'Fold Aether into a small, see-through bar and drag it anywhere on your screen. At rest it shows your last message and the reply. Hover over it to type a prompt or click controls.',
+            p1Specs: 'Drag anywhere · Hover to expand · Ctrl+Shift+M',
+            p2Title: 'Control Your PC',
+            p2Body: 'Ask in plain words to open the apps you approved, pause or resume your music, or turn VPN (Happ, V2RayTun, INCY, or system VPN) on and off. Aether only touches what you allow.',
+            p2Specs: 'Approved apps only · Music playback · VPN toggle',
+            p3Title: 'Pair Your Phone',
+            p3Body: 'Scan a QR code from the Android app to connect straight to your PC over your local Wi-Fi. Open apps and control music from your phone without a cloud account.',
+            p3Specs: 'One QR scan · Local network · Android and Windows',
+            deployTitle: 'Downloads',
+            deploySub: 'Pick Windows, Android, or use the browser version right away with your own API keys.',
+            winTitle: 'Windows App',
+            winDesc: 'Frameless desktop window, quick hotkey, movable floating bar, QR phone pairing',
+            winInstaller: 'Installer (.exe)',
+            androidTitle: 'Android App',
+            androidDesc: 'Signed APK, movable overlay bar, QR scanner for PC, Send to Notes',
+            androidBtn: 'Download APK',
+            webTitle: 'Web Version',
+            webDesc: 'Clean AI chat right in your browser with multi-provider API key auto-detection',
+            webBtn: 'Open Web App',
+            uiAddPhone: 'Add Phone',
+            uiYou: 'You',
+            uiUserPrompt: 'Pause Spotify and open Discord',
+            uiReplyBefore: 'Done — ',
+            uiReplyAfter: ' is paused and ',
+            uiReplyEnd: ' is open.',
+            uiCmdPause: 'Pause Music',
+            uiExecuted: 'Executed',
+            uiDockPlaceholder: 'Ask anything or control your PC...',
+            uiAlwaysWaiting: 'Always waiting',
+            uiAtRest: 'At rest',
+            uiOnHover: 'On hover',
+            uiRestYou: 'Pause Spotify',
+            uiRestReply: 'Paused Spotify.',
+            uiListening: 'Listening',
+            uiActionSummary: 'Music paused',
+            uiUnfold: 'Unfold',
+            uiOverlayPh: 'What do you want to do?',
+            uiTargetTitle: 'How Aether connects to your PC',
+            uiModeNative: 'Desktop App',
+            uiModeBridge: 'Local Bridge',
+            uiModeSandbox: 'Demo Mode',
+            uiAllowApps: 'Allow opening approved apps',
+            uiAllowAppsDesc: 'Lets Aether launch only the apps you turned on.',
+            uiAllowMusic: 'Allow music control',
+            uiAllowMusicDesc: 'Lets Aether pause or play music.',
+            uiAllowVpn: 'Allow VPN on / off',
+            uiAllowVpnDesc: 'Happ, V2RayTun, INCY, or system VPN.',
+            uiRequireConfirm: 'Ask before running actions',
+            uiRequireConfirmDesc: 'Wait for Approve before running.',
+            uiApprovedTitle: 'Approved Apps',
+            uiColApp: 'Application',
+            uiColStatus: 'Status',
+            uiEnabled: 'Enabled',
+            uiAddApp: '+ Add App',
+            uiQrHint: 'Keep phone and PC on the same Wi-Fi.',
+            uiQrAppsCount: 'Approved apps shared with phone',
+            uiCopyCode: 'Copy Code',
+            uiNewQr: 'New QR',
+            uiEmptyTitle: 'Ready when you are.',
+            uiPairedDesktop: 'Paired · DESKTOP-PC',
+            uiSendToNotes: 'Send to Notes',
+            uiAskAny: 'Ask anything...',
+          },
+          ru: {
+            docTitle: 'Aether — Говорите с ПК. Управляйте откуда угодно.',
+            navOverview: 'Обзор',
+            navFeatures: 'Возможности',
+            navDownloads: 'Скачать',
+            navOpenApp: 'Открыть',
+            navDownload: 'Скачать',
+            navAssistant: 'Ассистент',
+            heroTitle: 'Говорите с ПК. Управляйте откуда угодно.',
+            heroSub: 'Пишите или говорите, чтобы открывать приложения, ставить музыку на паузу, переключать VPN и подключать телефон по одному QR-коду.',
+            btnWindows: 'Скачать для Windows',
+            btnAndroid: 'Android APK',
+            btnWeb: 'Открыть веб →',
+            metaSuffix: 'Свои API-ключи',
+            sectionTitle: 'Три вещи, которые реально нужны.',
+            p1Title: 'Плавающая панель',
+            p1Body: 'Сверните Aether в небольшую полупрозрачную панель и перетащите в любое место экрана. В покое она показывает ваш запрос и ответ, а при наведении открывает поле ввода и кнопки.',
+            p1Specs: 'Перетаскивание · Наведение для ввода · Ctrl+Shift+M',
+            p2Title: 'Управление ПК',
+            p2Body: 'Просто попросите открыть разрешённое приложение, поставить музыку на паузу или включить VPN (Happ, V2RayTun, INCY или системный). Aether работает только с тем, что вы разрешили.',
+            p2Specs: 'Список приложений · Музыка · Переключение VPN',
+            p3Title: 'Связь телефона и ПК',
+            p3Body: 'Отсканируйте QR-код в приложении на Android, чтобы подключиться к компьютеру по локальной сети. Открывайте приложения и управляйте музыкой с телефона без облачных аккаунтов.',
+            p3Specs: 'Один QR-код · Локальная сеть · Android и Windows',
+            deployTitle: 'Скачать',
+            deploySub: 'Выберите версию для Windows, Android или откройте прямо в браузере со своими API-ключами.',
+            winTitle: 'Приложение для Windows',
+            winDesc: 'Окно без рамок, быстрая клавиша, подвижная плавающая панель, привязка телефона по QR',
+            winInstaller: 'Установщик (.exe)',
+            androidTitle: 'Приложение для Android',
+            androidDesc: 'Подписанный APK, подвижная панель поверх окон, сканер QR, отправка в Заметки',
+            androidBtn: 'Скачать APK',
+            webTitle: 'Веб-версия',
+            webDesc: 'Чистый ИИ-чат прямо в браузере с автоопределением ключей разных провайдеров',
+            webBtn: 'Открыть веб-версию',
+            uiAddPhone: 'Добавить телефон',
+            uiYou: 'Вы',
+            uiUserPrompt: 'Поставь Spotify на паузу и открой Discord',
+            uiReplyBefore: 'Готово — ',
+            uiReplyAfter: ' на паузе, а ',
+            uiReplyEnd: ' открыт.',
+            uiCmdPause: 'Пауза музыки',
+            uiExecuted: 'Выполнено',
+            uiDockPlaceholder: 'Спросите что угодно или дайте команду ПК...',
+            uiAlwaysWaiting: 'Всегда слушать',
+            uiAtRest: 'В покое',
+            uiOnHover: 'При наведении',
+            uiRestYou: 'Поставь Spotify на паузу',
+            uiRestReply: 'Spotify на паузе.',
+            uiListening: 'Слушаю',
+            uiActionSummary: 'Музыка на паузе',
+            uiUnfold: 'Развернуть',
+            uiOverlayPh: 'Что нужно сделать?',
+            uiTargetTitle: 'Подключение к компьютеру',
+            uiModeNative: 'Приложение ПК',
+            uiModeBridge: 'Локальный мост',
+            uiModeSandbox: 'Демо-режим',
+            uiAllowApps: 'Разрешить открывать приложения',
+            uiAllowAppsDesc: 'Только из вашего списка.',
+            uiAllowMusic: 'Разрешить управление музыкой',
+            uiAllowMusicDesc: 'Пауза, воспроизведение и трек.',
+            uiAllowVpn: 'Разрешить включение / выключение VPN',
+            uiAllowVpnDesc: 'Happ, V2RayTun, INCY или системный.',
+            uiRequireConfirm: 'Спрашивать перед выполнением',
+            uiRequireConfirmDesc: 'Ждать подтверждения в чате.',
+            uiApprovedTitle: 'Приложения',
+            uiColApp: 'Приложение',
+            uiColStatus: 'Статус',
+            uiEnabled: 'Включено',
+            uiAddApp: '+ Добавить',
+            uiQrHint: 'Телефон и ПК в одной сети Wi-Fi.',
+            uiQrAppsCount: 'Разрешённых приложений доступно',
+            uiCopyCode: 'Копировать код',
+            uiNewQr: 'Новый QR',
+            uiEmptyTitle: 'Готов к работе.',
+            uiPairedDesktop: 'Связан · DESKTOP-PC',
+            uiSendToNotes: 'В Заметки',
+            uiAskAny: 'Спросите что угодно...',
+          },
+        };
+
+        var buttons = document.querySelectorAll('[data-lang-btn]');
+        var nodes = document.querySelectorAll('[data-i18n]');
+
+        function applyLang(lang) {
+          var active = lang === 'ru' ? 'ru' : 'en';
+          var strings = dict[active];
+          document.documentElement.lang = active;
+          document.title = strings.docTitle;
+          for (var i = 0; i < nodes.length; i++) {
+            var key = nodes[i].getAttribute('data-i18n');
+            if (key && strings[key]) {
+              nodes[i].textContent = strings[key];
+            }
+          }
+          for (var j = 0; j < buttons.length; j++) {
+            var bLang = buttons[j].getAttribute('data-lang-btn');
+            buttons[j].setAttribute('aria-pressed', bLang === active ? 'true' : 'false');
+          }
+          try {
+            localStorage.setItem(STORAGE_KEY, active);
+          } catch (e) {}
+        }
+
+        for (var k = 0; k < buttons.length; k++) {
+          buttons[k].addEventListener('click', function () {
+            applyLang(this.getAttribute('data-lang-btn'));
+          });
+        }
+
+        var initial = 'en';
+        try {
+          var saved = localStorage.getItem(STORAGE_KEY);
+          if (saved === 'ru' || saved === 'en') initial = saved;
+        } catch (e) {}
+        applyLang(initial);
+      })();
+    </script>
   </body>
 </html>

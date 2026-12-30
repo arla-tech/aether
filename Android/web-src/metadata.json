@@ -1,0 +1,6 @@
+{
+  "name": "RelayPC",
+  "description": "Multi-provider AI assistant with controlled local PC command execution for approved apps, music playback, and VPN toggling.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
